@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校管理システム (全25機能 + 14テーブルDB + テーブル定義書 + DB設計解説)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Yu Gothic", "Meiryo", "Segoe UI", sans-serif;
+        }
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+        }
+        .hidden {
+            display: none !important;
+        }
+        /* Login Screen */
+        .login-container {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+        }
+        .login-box {
+            background: white;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            width: 350px;
+            text-align: center;
+        }
+        .login-box h2 {
+            margin-bottom: 10px;
+            color: #1e3c72;
+        }
+        .login-box p {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .login-box button {
+            width: 100%;
+            padding: 10px;
+            background: #1e3c72;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .login-box button:hover {
+            background: #2a5298;
+        }
+        .error-msg {
+            color: red !important;
+            margin-top: 10px;
+        }
+        /* Dashboard Header */
+        header {
+            background: #1e3c72;
+            color: white;
+            padding: 12px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header-btns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .guide-btn {
+            background: #8e44ad;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .guide-btn:hover {
+            background: #732d91;
+        }
+        .nav-btn {
+            background: #2980b9;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .nav-btn:hover {
+            background: #1f6391;
+        }
+        .db-btn {
+            background: #16a085;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .db-btn:hover {
+            background: #13856e;
+        }
+        .logout-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .main-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr 340px;
+            gap: 15px;
+            padding: 15px;
+            height: calc(100vh - 60px);
+        }
+        /* Sidebar */
+        .sidebar {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            overflow-y: auto;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .sidebar h3 {
+            margin-bottom: 12px;
+            color: #1e3c72;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 8px;
+        }
+        .menu-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 9px 12px;
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            border: 1px solid #e1e4e8;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+        .menu-btn:hover, .menu-btn.active {
+            background: #1e3c72;
+            color: white;
+        }
+        /* Content Area */
+        .content-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+        .panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .panel h2, .panel h3 {
+            margin-bottom: 15px;
+            color: #1e3c72;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .action-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .action-btn:hover {
+            background: #218838;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f4f6f9;
+        }
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.65);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            width: 94%;
+            max-width: 1200px;
+            height: 88vh;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .db-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .db-tab-btn {
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            background: #f0f4f8;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .db-tab-btn.active {
+            background: #1e3c72;
+            color: white;
+        }
+        /* Table Definition Spec Styles */
+        .spec-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #2f4f75;
+            padding-bottom: 10px;
+        }
+        .spec-tab-btn {
+            background: #f0f4f8;
+            border: 1px solid #cbd5e1;
+            padding: 7px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #334155;
+        }
+        .spec-tab-btn:hover {
+            background: #dce6f2;
+        }
+        .spec-tab-btn.active {
+            background: #2f4f75;
+            color: white;
+            border-color: #2f4f75;
+        }
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 10px 16px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            font-size: 13.5px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .meta-item span.label {
+            font-weight: bold;
+            color: #1f3864;
+            margin-right: 8px;
+        }
+        .meta-item input {
+            border: 1px solid #cbd5e1;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 13.5px;
+            font-weight: bold;
+            color: #111;
+            background: #fff;
+        }
+        .spec-table th {
+            background-color: #2f4f75;
+            color: #ffffff;
+            font-weight: bold;
+            text-align: center;
+            padding: 8px 6px;
+            border: 1px solid #1f3864;
+            font-size: 12px;
+        }
+        .spec-table td {
+            border: 1px solid #bfbfbf;
+            padding: 6px 8px;
+            height: 30px;
+            font-size: 12.5px;
+        }
+        .spec-table tr:nth-child(even) td { background-color: #f4f7fa; }
+        .spec-table tr:nth-child(odd) td { background-color: #ffffff; }
+        .spec-table td.center { text-align: center; }
+        .spec-table td[contenteditable="true"]:focus {
+            outline: 2px solid #2f4f75;
+            background-color: #fffde7;
+        }
+        .badge-pk {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .badge-fk {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .badge-ck {
+            background: #fce7f3;
+            color: #9d174d;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .badge-master {
+            background: #dcfce7;
+            color: #166534;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .badge-trans {
+            background: #e0f2fe;
+            color: #075985;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        /* Editable Guide Cards */
+        .guide-card {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+        .guide-card h3 {
+            color: #1f3864;
+            margin-bottom: 10px;
+            border-left: 5px solid #2980b9;
+            padding-left: 10px;
+            font-size: 16px;
+        }
+        .lang-box {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        .diagram-box {
+            background: #ffffff;
+            border: 2px solid #84cc16;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+        .diagram-table th {
+            background: #e0f2fe;
+            color: #1e3a8a;
+            text-align: center;
+        }
+        .diagram-table td {
+            text-align: center;
+        }
+        .diagram-table td[contenteditable="true"]:focus,
+        .diagram-table th[contenteditable="true"]:focus,
+        .lang-box[contenteditable="true"]:focus {
+            outline: 2px solid #2f4f75;
+            background-color: #fffde7 !important;
+        }
+        .col-highlight {
+            border-left: 3px solid #2563eb !important;
+            border-right: 3px solid #2563eb !important;
+            background: #eff6ff !important;
+        }
+        .row-highlight td {
+            border-top: 3px solid #ea580c !important;
+            border-bottom: 3px solid #ea580c !important;
+            background: #fff7ed !important;
+        }
+        .cell-highlight {
+            border: 3px solid #7e22ce !important;
+            background: #faf5ff !important;
+            font-weight: bold;
+        }
+        .ck-highlight {
+            border: 3px solid #f59e0b !important;
+            background: #fefce8 !important;
+        }
+        /* Log Panel */
+        .log-panel {
+            background: #1e1e1e;
+            color: #00ff66;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            color: white;
+        }
+        .small-btn {
+            background: #555;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .log-box {
+            flex: 1;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .log-entry {
+            border-bottom: 1px solid #333;
+            padding: 4px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-container">
+        <div class="login-box">
+            <h2>🏫 学校管理システム</h2>
+            <p>ログインしてください (binayak / 123456)</p>
+            <input type="text" id="login-user" placeholder="ユーザー名 (binayak)" value="binayak">
+            <input type="password" id="login-pass" placeholder="パスワード (123456)" value="123456">
+            <button onclick="login()">ログイン</button>
+            <p id="login-error" class="error-msg"></p>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="dashboard hidden">
+        <header>
+            <h1>🏫 学校管理システム</h1>
+            <div class="header-btns">
+                <button class="guide-btn" onclick="openGuideModal()">📖 DB設計・用語解説</button>
+                <button class="nav-btn" onclick="openSpecModal()">📋 テーブル定義</button>
+                <button class="db-btn" onclick="openDBModal()">🗄️ データベース</button>
+                <button class="logout-btn" onclick="logout()">ログアウト</button>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <!-- Left Sidebar: 25 Functions -->
+            <aside class="sidebar">
+                <h3>メニュー (1〜25)</h3>
+                <div id="menu-list" class="menu-list"></div>
+            </aside>
+
+            <!-- Center: Active Form / Action Area -->
+            <main class="content-area">
+                <div id="function-panel" class="panel">
+                    <h2 id="func-title">機能を選択してください</h2>
+                    <div id="func-form">
+                        <p>左側のメニューから実行したい機能（01〜25）をクリックしてください。</p>
+                    </div>
+                </div>
+
+                <!-- Registered Students Table -->
+                <div class="panel">
+                    <h3>📋 登録済み学生一覧 (<span id="student-count">0</span>名)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>学生ID</th>
+                                <th>名前</th>
+                                <th>クラス</th>
+                                <th>保護者連絡先</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-table-body">
+                            <tr><td colspan="4" style="text-align:center;">データがありません</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </main>
+
+            <!-- Right Sidebar: System Output Log -->
+            <aside class="log-panel">
+                <div class="log-header">
+                    <h3>🖥️ 実行ログ (Output)</h3>
+                    <button onclick="clearLog()" class="small-btn">クリア</button>
+                </div>
+                <div id="system-log" class="log-box"></div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Built-in 14-Table Database Viewer Modal -->
+    <div id="db-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🗄️ 内蔵データベース (全14テーブル・永続保存)</h2>
+                <div>
+                    <button class="action-btn" style="margin-right:8px;" onclick="exec25()">⬇️ .sql ダウンロード</button>
+                    <button class="small-btn" style="background:#e67e22; padding:8px 12px; margin-right:8px;" onclick="resetDB()">初期化</button>
+                    <button class="logout-btn" onclick="closeDBModal()">閉じる</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="db-tabs" id="db-tabs-container"></div>
+                <div id="db-table-view"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Embedded Table Definition Document Modal (All 14 tables + Editable + Excel Export) -->
+    <div id="spec-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📋 テーブル定義（データ設計）書 - 全14テーブル対応</h2>
+                <div>
+                    <span style="font-size:12px; color:#666; margin-right:10px;">※セルをクリックして直接編集できます</span>
+                    <button class="action-btn" style="margin-right:8px; padding:8px 14px;" onclick="exportToExcel()">📊 Excel (.xls) ダウンロード</button>
+                    <button class="nav-btn" style="margin-right:8px;" onclick="window.print()">🖨️ 印刷 / PDF保存</button>
+                    <button class="logout-btn" onclick="closeSpecModal()">閉じる</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="spec-tabs" id="spec-tab-container"></div>
+
+                <div class="meta-info">
+                    <div class="meta-item">
+                        <span class="label">テーブル論理名 (Logical):</span>
+                        <input type="text" id="spec-logical-name" value="">
+                    </div>
+                    <div class="meta-item">
+                        <span class="label">テーブル物理名 (Physical):</span>
+                        <input type="text" id="spec-physical-name" value="">
+                    </div>
+                    <div class="meta-item">
+                        <span class="label">テーブル区分:</span>
+                        <span id="spec-table-type"></span>
+                    </div>
+                </div>
+
+                <div style="font-size:14px; font-weight:bold; margin-bottom:8px; color:#1f3864;">■ カラム定義 (Column Details)</div>
+                <div style="overflow-x:auto;">
+                    <table class="spec-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">列番<br>(No.)</th>
+                                <th style="width: 145px;">論理名 (日本語)<br>(Column Name - JP)</th>
+                                <th style="width: 145px;">物理名 (英語)<br>(Column Name - EN)</th>
+                                <th style="width: 100px;">型 (SQL)<br>(Data Type)</th>
+                                <th style="width: 70px;">桁数<br>(Length)</th>
+                                <th style="width: 115px;">主キー / 外部キー<br>(PK / FK / 複合)</th>
+                                <th style="width: 85px;">NULL許可<br>(NULL?)</th>
+                                <th style="width: 130px;">初期値<br>(Default)</th>
+                                <th>説明 (補足)<br>(Description / Meaning)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="spec-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Database Design & Terminology Guide Modal (Japanese Only, All cells directly editable + Excel Export) -->
+    <div id="guide-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📖 データベース設計・基本用語解説</h2>
+                <div>
+                    <span style="font-size:12px; color:#666; margin-right:10px;">※すべての表・説明文をクリックして直接編集できます</span>
+                    <button class="action-btn" style="margin-right:8px; padding:8px 14px;" onclick="exportToExcel()">📊 Excel (.xls) ダウンロード</button>
+                    <button class="nav-btn" style="margin-right:8px;" onclick="window.print()">🖨️ 印刷 / PDF保存</button>
+                    <button class="logout-btn" onclick="closeGuideModal()">閉じる</button>
+                </div>
+            </div>
+            <div class="modal-body" id="guide-export-area">
+
+                <!-- 1. テーブル・カラム・レコード・フィールド -->
+                <div class="guide-card">
+                    <h3 contenteditable="true">1. テーブル・カラム・レコード・フィールドの構造</h3>
+                    <div class="lang-box" contenteditable="true">
+                        <strong>【日本語】</strong> データベースの表全体を<strong>テーブル (Table)</strong>、縦の列（項目）を<strong>カラム (Column)</strong>、横の1行分のデータを<strong>レコード (Record)</strong>、1つ1つのマス目の値を<strong>フィールド (Field)</strong> と呼びます。
+                    </div>
+                    <div class="diagram-box">
+                        <div style="font-weight:bold; color:#65a30d; margin-bottom:8px;" contenteditable="true">■ テーブル (Table) 構造イメージ（青枠＝カラム / 橙枠＝レコード / 紫枠＝フィールド）</div>
+                        <table class="diagram-table">
+                            <thead>
+                                <tr>
+                                    <th contenteditable="true">ID</th>
+                                    <th class="col-highlight" contenteditable="true">管理番号 (カラム / Column)</th>
+                                    <th contenteditable="true">区分</th>
+                                    <th contenteditable="true">個数</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td contenteditable="true">1</td><td class="col-highlight" contenteditable="true">A1</td><td contenteditable="true">01</td><td contenteditable="true">10</td></tr>
+                                <tr class="row-highlight"><td contenteditable="true">2 (レコード / Record)</td><td class="col-highlight" contenteditable="true">B1</td><td contenteditable="true">01</td><td contenteditable="true">20</td></tr>
+                                <tr><td contenteditable="true">3</td><td class="col-highlight" contenteditable="true">C1</td><td contenteditable="true">01</td><td contenteditable="true">15</td></tr>
+                                <tr><td contenteditable="true">4</td><td class="col-highlight" contenteditable="true">D1</td><td contenteditable="true">02</td><td contenteditable="true">30</td></tr>
+                                <tr><td contenteditable="true">5</td><td class="col-highlight" contenteditable="true">E1</td><td contenteditable="true">02</td><td class="cell-highlight" contenteditable="true">15 (フィールド / Field)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 2. 主キー (PK) と 外部キー (FK) -->
+                <div class="guide-card">
+                    <h3 contenteditable="true">2. 主キー (Primary Key: PK) と 外部キー (Foreign Key: FK)</h3>
+                    <div class="lang-box" contenteditable="true">
+                        <strong>【日本語】</strong> <strong>外部キー (FK)</strong> とは、リレーショナルデータベース (RDBMS) において、あるテーブルのデータが別のテーブルの<strong>主キー (PK)</strong> と関連していることを示すために設定する列（カラム）です。
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                        <div class="diagram-box" style="border-color:#2563eb;">
+                            <div style="font-weight:bold; color:#1e40af; margin-bottom:6px;" contenteditable="true">子テーブル例：成績管理 (t_grades)</div>
+                            <table class="diagram-table">
+                                <thead>
+                                    <tr><th contenteditable="true">grade_id (主キー/PK)</th><th style="background:#fef3c7;" contenteditable="true">student_id (外部キー/FK)</th><th contenteditable="true">科目名</th><th contenteditable="true">得点</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td contenteditable="true">1</td><td style="background:#fefce8; font-weight:bold;" contenteditable="true">S001</td><td contenteditable="true">英語</td><td contenteditable="true">85</td></tr>
+                                    <tr><td contenteditable="true">2</td><td style="background:#fefce8; font-weight:bold;" contenteditable="true">S002</td><td contenteditable="true">数学</td><td contenteditable="true">90</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="diagram-box" style="border-color:#16a34a;">
+                            <div style="font-weight:bold; color:#166534; margin-bottom:6px;" contenteditable="true">親テーブル例：学生マスタ (t_students) ← student_id列を参照</div>
+                            <table class="diagram-table">
+                                <thead>
+                                    <tr><th style="background:#dcfce7;" contenteditable="true">student_id (主キー/PK)</th><th contenteditable="true">氏名</th><th contenteditable="true">クラス名</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td style="background:#f0fdf4; font-weight:bold;" contenteditable="true">S001</td><td contenteditable="true">山田 太郎</td><td contenteditable="true">1年A組</td></tr>
+                                    <tr><td style="background:#f0fdf4; font-weight:bold;" contenteditable="true">S002</td><td contenteditable="true">佐藤 花子</td><td contenteditable="true">2年B組</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 複合キー (Composite Key) -->
+                <div class="guide-card">
+                    <h3 contenteditable="true">3. 複合キー (Composite Key)</h3>
+                    <div class="lang-box" contenteditable="true">
+                        <strong>【日本語】</strong> 1つの列だけではデータを一意に特定できない場合、<strong>複数の列を組み合わせて主キー（一意制約）</strong>にしたものを<strong>複合キー (Composite Key)</strong> と呼びます。
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                        <div class="diagram-box" style="border-color:#f59e0b;">
+                            <div style="font-weight:bold; color:#b45309; margin-bottom:6px;" contenteditable="true">例①：学年 ＋ 組 ＋ 出席番号 ＝ 複合キー</div>
+                            <table class="diagram-table">
+                                <thead>
+                                    <tr><th class="ck-highlight" contenteditable="true">学年</th><th class="ck-highlight" contenteditable="true">組</th><th class="ck-highlight" contenteditable="true">出席番号</th><th contenteditable="true">名前</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="ck-highlight" contenteditable="true">1</td><td class="ck-highlight" contenteditable="true">1</td><td class="ck-highlight" contenteditable="true">1</td><td contenteditable="true">鈴木一郎</td></tr>
+                                    <tr><td class="ck-highlight" contenteditable="true">1</td><td class="ck-highlight" contenteditable="true">1</td><td class="ck-highlight" contenteditable="true">2</td><td contenteditable="true">佐藤次郎</td></tr>
+                                    <tr><td class="ck-highlight" contenteditable="true">1</td><td class="ck-highlight" contenteditable="true">3</td><td class="ck-highlight" contenteditable="true">1</td><td contenteditable="true">伊藤四郎</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="diagram-box" style="border-color:#f59e0b;">
+                            <div style="font-weight:bold; color:#b45309; margin-bottom:6px;" contenteditable="true">例② 本システム 時間割管理 (t_timetables) の複合キー</div>
+                            <table class="diagram-table">
+                                <thead>
+                                    <tr><th class="ck-highlight" contenteditable="true">クラス名</th><th class="ck-highlight" contenteditable="true">曜日</th><th class="ck-highlight" contenteditable="true">時限</th><th contenteditable="true">科目名</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="ck-highlight" contenteditable="true">1年A組</td><td class="ck-highlight" contenteditable="true">月曜日</td><td class="ck-highlight" contenteditable="true">1</td><td contenteditable="true">数学</td></tr>
+                                    <tr><td class="ck-highlight" contenteditable="true">1年A組</td><td class="ck-highlight" contenteditable="true">月曜日</td><td class="ck-highlight" contenteditable="true">2</td><td contenteditable="true">英語</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. マスタテーブル (Master Table) -->
+                <div class="guide-card">
+                    <h3 contenteditable="true">4. マスタテーブル (Master Table) とは？</h3>
+                    <div class="lang-box" contenteditable="true">
+                        <strong>【日本語】</strong> <strong>マスタテーブル</strong>とは、業務システムやデータベースにおいて、人・商品・部署・取引先といった<strong>「業務活動の基礎となる固定的・基本的なデータ（マスターデータ）」</strong>を格納する表（テーブル）のことです。
+                    </div>
+                    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
+                        <div class="diagram-box" style="border-color:#16a34a;">
+                            <div style="font-weight:bold; color:#166534; margin-bottom:6px;" contenteditable="true">【本システム：学生マスタ (t_students)】</div>
+                            <table class="diagram-table">
+                                <thead><tr><th contenteditable="true">student_id</th><th contenteditable="true">氏名</th><th contenteditable="true">クラス</th></tr></thead>
+                                <tbody>
+                                    <tr><td contenteditable="true">S001</td><td contenteditable="true">山田 太郎</td><td contenteditable="true">1年A組</td></tr>
+                                    <tr><td contenteditable="true">S002</td><td contenteditable="true">佐藤 花子</td><td contenteditable="true">2年B組</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="diagram-box" style="border-color:#16a34a;">
+                            <div style="font-weight:bold; color:#166534; margin-bottom:6px;" contenteditable="true">【一般例：商品マスタ】</div>
+                            <table class="diagram-table">
+                                <thead><tr><th contenteditable="true">商品番号</th><th contenteditable="true">商品名</th><th contenteditable="true">価格</th></tr></thead>
+                                <tbody>
+                                    <tr><td contenteditable="true">001</td><td contenteditable="true">お米</td><td contenteditable="true">3000</td></tr>
+                                    <tr><td contenteditable="true">002</td><td contenteditable="true">お酒</td><td contenteditable="true">5000</td></tr>
+                                    <tr><td contenteditable="true">003</td><td contenteditable="true">お菓子</td><td contenteditable="true">500</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="diagram-box" style="border-color:#7c3aed;">
+                            <div style="font-weight:bold; color:#5b21b6; margin-bottom:6px;" contenteditable="true">【一般例：顧客マスタ】</div>
+                            <table class="diagram-table">
+                                <thead><tr><th contenteditable="true">顧客番号</th><th contenteditable="true">顧客名</th><th contenteditable="true">年齢</th></tr></thead>
+                                <tbody>
+                                    <tr><td contenteditable="true">00001</td><td contenteditable="true">山田太郎</td><td contenteditable="true">32</td></tr>
+                                    <tr><td contenteditable="true">00002</td><td contenteditable="true">鈴木一郎</td><td contenteditable="true">35</td></tr>
+                                    <tr><td contenteditable="true">00003</td><td contenteditable="true">田中次郎</td><td contenteditable="true">28</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 14-Table Built-in Relational Database
+        // ==========================================
+        const initialDatabase = {
+            t_students: [
+                { student_id: "S001", name: "山田 太郎", class_group: "1年A組", parent_contact: "090-1234-5678", academic_year: "2026年度 前期", status: "在学" },
+                { student_id: "S002", name: "佐藤 花子", class_group: "2年B組", parent_contact: "080-9876-5432", academic_year: "2026年度 前期", status: "在学" }
+            ],
+            t_login_accounts: [
+                { account_id: 1, username: "binayak", password: "123456", role: "ADMIN" }
+            ],
+            t_attendance: [
+                { attendance_id: 1, student_id: "S001", attend_date: "2026-11-18", status: "出席" }
+            ],
+            t_classes: [
+                { class_id: 1, class_name: "1年A組" },
+                { class_id: 2, class_name: "2年B組" }
+            ],
+            t_subjects: [
+                { subject_id: 1, subject_name: "数学" },
+                { subject_id: 2, subject_name: "英語" }
+            ],
+            t_exams: [
+                { exam_id: 1, exam_name: "中間試験" }
+            ],
+            t_grades: [
+                { grade_id: 1, student_id: "S001", subject_name: "英語", score: 85, result_status: "合格" }
+            ],
+            t_tuition: [
+                { tuition_id: 1, student_id: "S001", amount: 50000, paid_date: "2026-11-18", payment_status: "完了" }
+            ],
+            t_timetables: [
+                { timetable_id: 1, class_name: "1年A組", day_of_week: "月曜日", period: 1, subject_name: "数学" }
+            ],
+            t_teachers: [
+                { teacher_id: 1, teacher_name: "佐藤 先生" }
+            ],
+            t_announcements: [
+                { announcement_id: 1, message: "明日は休校です" }
+            ],
+            t_assignments: [
+                { assignment_id: 1, title: "レポート課題1" }
+            ],
+            t_library_books: [
+                { book_id: 1, book_title: "Java入門", registered_date: "2026-11-18" }
+            ],
+            t_graduates: [
+                { graduate_id: 1, cohort_name: "2025年度卒業生" }
+            ]
+        };
+
+        let db = JSON.parse(localStorage.getItem("sms_v3_14tables_db")) || JSON.parse(JSON.stringify(initialDatabase));
+
+        function saveDB() {
+            localStorage.setItem("sms_v3_14tables_db", JSON.stringify(db));
+        }
+
+        function resetDB() {
+            if (confirm("データベースを初期状態に戻しますか？")) {
+                db = JSON.parse(JSON.stringify(initialDatabase));
+                saveDB();
+                renderStudentTable();
+                showDBTable("t_students");
+                logOutput("[DB] データベースを初期化しました。");
+            }
+        }
+
+        // ==========================================
+        // 2. Table Definition Spec Data (All 14 tables + Master/Transaction/Composite Key)
+        // ==========================================
+        const specTablesData = [
+            {
+                tabName: "1. 学生マスタ (t_students)",
+                logical: "学生マスタテーブル",
+                physical: "t_students",
+                tableType: "master",
+                rows: [
+                    [1, "学生ID", "student_id", "VARCHAR", "20", "PK", "NOT NULL", "", "学生を一意に識別するID（例: S001）"],
+                    [2, "氏名", "name", "VARCHAR", "100", "", "NOT NULL", "", "学生のフルネーム"],
+                    [3, "クラス名", "class_group", "VARCHAR", "50", "", "NOT NULL", "", "所属クラス（例: 1年A組）"],
+                    [4, "保護者連絡先", "parent_contact", "VARCHAR", "20", "", "NULL", "", "保護者の電話番号"],
+                    [5, "学年・学期", "academic_year", "VARCHAR", "50", "", "NULL", "'2026年度 前期'", "現在の学年・学期情報"],
+                    [6, "在籍状況", "status", "VARCHAR", "20", "", "NOT NULL", "'在学'", "在学・卒業・休学などのステータス"],
+                    [7, "登録日時", "created_at", "TIMESTAMP", "", "", "NOT NULL", "CURRENT_TIMESTAMP", "データが登録された日時"]
+                ]
+            },
+            {
+                tabName: "2. ログイン管理 (t_login_accounts)",
+                logical: "ログインユーザー管理テーブル",
+                physical: "t_login_accounts",
+                tableType: "master",
+                rows: [
+                    [1, "アカウントID", "account_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "システム内部の連番ID"],
+                    [2, "ユーザー名", "username", "VARCHAR", "50", "UNIQUE", "NOT NULL", "", "ログイン用ID（例: binayak）"],
+                    [3, "パスワード", "password", "VARCHAR", "255", "", "NOT NULL", "", "ログインパスワード（例: 123456）"],
+                    [4, "権限ロール", "role", "VARCHAR", "20", "", "NOT NULL", "'ADMIN'", "管理者(ADMIN)や教員(TEACHER)の区分"],
+                    [5, "作成日時", "created_at", "TIMESTAMP", "", "", "NOT NULL", "CURRENT_TIMESTAMP", "アカウント作成日時"]
+                ]
+            },
+            {
+                tabName: "3. 出席管理 (t_attendance)",
+                logical: "出席管理テーブル",
+                physical: "t_attendance",
+                tableType: "trans",
+                rows: [
+                    [1, "出席ID", "attendance_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "出席記録の連番ID"],
+                    [2, "学生ID", "student_id", "VARCHAR", "20", "FK", "NOT NULL", "", "t_studentsの学生ID(PK)を参照"],
+                    [3, "出席日付", "attend_date", "DATE", "", "", "NOT NULL", "", "出席を記録した日付"],
+                    [4, "出席状態", "status", "VARCHAR", "20", "", "NOT NULL", "'出席'", "出席・欠席・遅刻の区分"]
+                ]
+            },
+            {
+                tabName: "4. クラスマスタ (t_classes)",
+                logical: "クラスマスタテーブル",
+                physical: "t_classes",
+                tableType: "master",
+                rows: [
+                    [1, "クラスID", "class_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "クラスの連番ID"],
+                    [2, "クラス名", "class_name", "VARCHAR", "50", "UNIQUE", "NOT NULL", "", "クラス名称（例: 1年A組）"]
+                ]
+            },
+            {
+                tabName: "5. 科目マスタ (t_subjects)",
+                logical: "科目マスタテーブル",
+                physical: "t_subjects",
+                tableType: "master",
+                rows: [
+                    [1, "科目ID", "subject_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "科目の連番ID"],
+                    [2, "科目名", "subject_name", "VARCHAR", "50", "UNIQUE", "NOT NULL", "", "科目名称（例: 数学、英語）"]
+                ]
+            },
+            {
+                tabName: "6. 試験マスタ (t_exams)",
+                logical: "試験マスタテーブル",
+                physical: "t_exams",
+                tableType: "master",
+                rows: [
+                    [1, "試験ID", "exam_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "試験の連番ID"],
+                    [2, "試験名", "exam_name", "VARCHAR", "100", "", "NOT NULL", "", "中間試験・期末試験などの名称"]
+                ]
+            },
+            {
+                tabName: "7. 成績管理 (t_grades)",
+                logical: "成績・試験結果テーブル",
+                physical: "t_grades",
+                tableType: "trans",
+                rows: [
+                    [1, "成績ID", "grade_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "成績データの連番ID"],
+                    [2, "学生ID", "student_id", "VARCHAR", "20", "FK", "NOT NULL", "", "t_studentsの学生ID(PK)を参照"],
+                    [3, "科目名", "subject_name", "VARCHAR", "50", "", "NOT NULL", "", "数学・英語などの科目名"],
+                    [4, "得点", "score", "INTEGER", "3", "", "NOT NULL", "0", "試験の点数（0〜100点）"],
+                    [5, "合否判定", "result_status", "VARCHAR", "20", "", "NULL", "'合格'", "合格・不合格の判定結果"]
+                ]
+            },
+            {
+                tabName: "8. 学費管理 (t_tuition)",
+                logical: "学費納付管理テーブル",
+                physical: "t_tuition",
+                tableType: "trans",
+                rows: [
+                    [1, "学費ID", "tuition_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "学費記録の連番ID"],
+                    [2, "学生ID", "student_id", "VARCHAR", "20", "FK", "NOT NULL", "", "t_studentsの学生ID(PK)を参照"],
+                    [3, "納付金額", "amount", "INTEGER", "10", "", "NOT NULL", "0", "支払われた学費の金額（円）"],
+                    [4, "納付日", "paid_date", "DATE", "", "", "NOT NULL", "", "学費が納付された日付"],
+                    [5, "支払い状況", "payment_status", "VARCHAR", "20", "", "NOT NULL", "'完了'", "完了・未納などのステータス"]
+                ]
+            },
+            {
+                tabName: "9. 時間割管理 (t_timetables)",
+                logical: "時間割管理テーブル（複合キー例）",
+                physical: "t_timetables",
+                tableType: "trans",
+                rows: [
+                    [1, "時間割ID", "timetable_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "時間割の連番ID"],
+                    [2, "クラス名", "class_name", "VARCHAR", "50", "CK", "NOT NULL", "", "複合キー①：対象クラス名（曜日・時限と組合せ）"],
+                    [3, "曜日", "day_of_week", "VARCHAR", "20", "CK", "NOT NULL", "", "複合キー②：月曜日〜金曜日"],
+                    [4, "時限", "period", "INTEGER", "2", "CK", "NOT NULL", "", "複合キー③：1限〜6限（重複登録防止）"],
+                    [5, "科目名", "subject_name", "VARCHAR", "50", "", "NOT NULL", "", "授業科目名"]
+                ]
+            },
+            {
+                tabName: "10. 教師マスタ (t_teachers)",
+                logical: "教師マスタテーブル",
+                physical: "t_teachers",
+                tableType: "master",
+                rows: [
+                    [1, "教師ID", "teacher_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "教師の連番ID"],
+                    [2, "教師名", "teacher_name", "VARCHAR", "100", "", "NOT NULL", "", "担当教員の氏名"]
+                ]
+            },
+            {
+                tabName: "11. お知らせ (t_announcements)",
+                logical: "お知らせ管理テーブル",
+                physical: "t_announcements",
+                tableType: "trans",
+                rows: [
+                    [1, "お知らせID", "announcement_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "お知らせの連番ID"],
+                    [2, "内容", "message", "VARCHAR", "255", "", "NOT NULL", "", "通知メッセージ本文"],
+                    [3, "投稿日時", "posted_at", "TIMESTAMP", "", "", "NOT NULL", "CURRENT_TIMESTAMP", "投稿された日時"]
+                ]
+            },
+            {
+                tabName: "12. 課題管理 (t_assignments)",
+                logical: "課題管理テーブル",
+                physical: "t_assignments",
+                tableType: "trans",
+                rows: [
+                    [1, "課題ID", "assignment_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "課題の連番ID"],
+                    [2, "課題タイトル", "title", "VARCHAR", "150", "", "NOT NULL", "", "出題された課題名"],
+                    [3, "作成日時", "created_at", "TIMESTAMP", "", "", "NOT NULL", "CURRENT_TIMESTAMP", "課題作成日時"]
+                ]
+            },
+            {
+                tabName: "13. 図書マスタ (t_library_books)",
+                logical: "図書マスタテーブル",
+                physical: "t_library_books",
+                tableType: "master",
+                rows: [
+                    [1, "書籍ID", "book_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "図書の連番ID"],
+                    [2, "書籍タイトル", "book_title", "VARCHAR", "150", "", "NOT NULL", "", "登録された本のタイトル"],
+                    [3, "登録日", "registered_date", "DATE", "", "", "NOT NULL", "", "図書館に登録された日付"]
+                ]
+            },
+            {
+                tabName: "14. 卒業生管理 (t_graduates)",
+                logical: "卒業生管理テーブル",
+                physical: "t_graduates",
+                tableType: "trans",
+                rows: [
+                    [1, "卒業生ID", "graduate_id", "SERIAL / INT", "11", "PK", "NOT NULL", "AUTO_INCREMENT", "卒業生記録の連番ID"],
+                    [2, "卒業コホート名", "cohort_name", "VARCHAR", "100", "", "NOT NULL", "", "例: 2025年度卒業生"],
+                    [3, "保存日時", "saved_at", "TIMESTAMP", "", "", "NOT NULL", "CURRENT_TIMESTAMP", "データ保存日時"]
+                ]
+            },
+            {
+                tabName: "15. 白紙テンプレート (Template)",
+                logical: "〇〇テーブル",
+                physical: "t_xxxx",
+                tableType: "master",
+                rows: []
+            }
+        ];
+
+        function openSpecModal() {
+            const container = document.getElementById("spec-tab-container");
+            container.innerHTML = "";
+            specTablesData.forEach((tbl, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "spec-tab-btn";
+                btn.id = `spec-tab-${idx}`;
+                btn.textContent = tbl.tabName;
+                btn.onclick = () => renderSpecTable(idx);
+                container.appendChild(btn);
+            });
+            document.getElementById("spec-modal").classList.remove("hidden");
+            renderSpecTable(0);
+            logOutput("[設計書] テーブル定義（データ設計）書を開きました。");
+        }
+
+        function closeSpecModal() {
+            document.getElementById("spec-modal").classList.add("hidden");
+        }
+
+        function openGuideModal() {
+            document.getElementById("guide-modal").classList.remove("hidden");
+            logOutput("[解説] DB設計・用語解説（テーブル・主キー・外部キー・複合キー・マスタテーブル）を開きました。");
+        }
+
+        function closeGuideModal() {
+            document.getElementById("guide-modal").classList.add("hidden");
+        }
+
+        function renderSpecTable(index) {
+            document.querySelectorAll(".spec-tab-btn").forEach(b => b.classList.remove("active"));
+            document.getElementById(`spec-tab-${index}`).classList.add("active");
+
+            const tbl = specTablesData[index];
+            document.getElementById("spec-logical-name").value = tbl.logical;
+            document.getElementById("spec-physical-name").value = tbl.physical;
+            document.getElementById("spec-table-type").innerHTML = tbl.tableType === "master"
+                ? `<span class="badge-master">マスタテーブル (Master Table)</span>`
+                : `<span class="badge-trans">トランザクションテーブル (Transaction)</span>`;
+
+            const rowMap = {};
+            tbl.rows.forEach(r => rowMap[r[0]] = r);
+
+            const tbody = document.getElementById("spec-table-body");
+            tbody.innerHTML = "";
+
+            for (let i = 1; i <= 20; i++) {
+                const r = rowMap[i] || [i, "", "", "", "", "", "", "", ""];
+                let keyHtml = r[5];
+                if (r[5] === "PK") keyHtml = `<span class="badge-pk">PK (主キー)</span>`;
+                else if (r[5] === "FK") keyHtml = `<span class="badge-fk">FK (外部キー)</span>`;
+                else if (r[5] === "CK") keyHtml = `<span class="badge-ck">複合キー</span>`;
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td class="center">${r[0]}</td>
+                    <td contenteditable="true">${r[1]}</td>
+                    <td contenteditable="true">${r[2]}</td>
+                    <td class="center" contenteditable="true">${r[3]}</td>
+                    <td class="center" contenteditable="true">${r[4]}</td>
+                    <td class="center" contenteditable="true">${keyHtml}</td>
+                    <td class="center" contenteditable="true">${r[6]}</td>
+                    <td contenteditable="true">${r[7]}</td>
+                    <td contenteditable="true">${r[8]}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // Export all Table Definitions + DB Design Guide to an editable Excel (.xls) workbook
+        function exportToExcel() {
+            let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+            <head><meta charset="UTF-8"><style>
+                table { border-collapse: collapse; margin-bottom: 24px; }
+                th, td { border: 1px solid #888; padding: 6px 10px; font-family: "Yu Gothic", sans-serif; font-size: 11pt; }
+                th { background-color: #2f4f75; color: #ffffff; font-weight: bold; }
+                .sec { font-size: 13pt; font-weight: bold; color: #1f3864; background-color: #dce6f2; }
+                .note { background-color: #fffbeb; }
+            </style></head><body>`;
+
+            html += `<h2>📖 データベース設計・基本用語解説</h2>`;
+            html += document.getElementById("guide-export-area").innerHTML;
+
+            html += `<hr><h2>📋 テーブル定義（データ設計）書 - 全14テーブル</h2>`;
+            specTablesData.forEach(tbl => {
+                html += `<table>
+                    <tr><td colspan="9" class="sec">テーブル論理名: ${tbl.logical} ｜ 物理名: ${tbl.physical} ｜ 区分: ${tbl.tableType === 'master' ? 'マスタテーブル' : 'トランザクションテーブル'}</td></tr>
+                    <tr>
+                        <th>列番</th><th>論理名 (日本語)</th><th>物理名 (英語)</th><th>型 (SQL)</th>
+                        <th>桁数</th><th>主キー / 外部キー</th><th>NULL許可</th><th>初期値</th><th>説明</th>
+                    </tr>`;
+                const rowMap = {};
+                tbl.rows.forEach(r => rowMap[r[0]] = r);
+                for (let i = 1; i <= 20; i++) {
+                    const r = rowMap[i] || [i, "", "", "", "", "", "", "", ""];
+                    html += `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`;
+                }
+                html += `</table>`;
+            });
+
+            html += `</body></html>`;
+            const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "School_Management_DB_Design_Editable.xls";
+            a.click();
+            logOutput("[Excel出力] School_Management_DB_Design_Editable.xls をダウンロードしました。");
+        }
+
+        // ==========================================
+        // 3. 25 School Management Functions
+        // ==========================================
+        const functionsList = [
+            "01. 学生登録", "02. 学生情報管理", "03. 出席管理", "04. クラス管理", "05. 科目管理",
+            "06. 試験管理", "07. 成績管理", "08. 学費管理", "09. 時間割管理", "10. レポート作成",
+            "11. 教師管理", "12. 学生検索", "13. 学生情報更新", "14. 学生情報削除", "15. 保護者情報管理",
+            "16. お知らせ管理", "17. 課題管理", "18. 試験結果確認", "19. 図書管理", "20. 成績証明書発行",
+            "21. ログイン管理", "22. パスワード変更", "23. 学年管理", "24. 卒業生管理", "25. データバックアップ(.sql)"
+        ];
+
+        function logOutput(message) {
+            const logBox = document.getElementById("system-log");
+            const entry = document.createElement("div");
+            entry.className = "log-entry";
+            const time = new Date().toLocaleTimeString();
+            entry.textContent = `[${time}] ${message}`;
+            logBox.prepend(entry);
+        }
+
+        function clearLog() {
+            document.getElementById("system-log").innerHTML = "";
+        }
+
+        function renderStudentTable() {
+            const tbody = document.getElementById("student-table-body");
+            const students = db.t_students;
+            document.getElementById("student-count").textContent = students.length;
+
+            if (students.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">データがありません</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = students.map(s => `
+                <tr>
+                    <td>${s.student_id}</td>
+                    <td>${s.name}</td>
+                    <td>${s.class_group}</td>
+                    <td>${s.parent_contact}</td>
+                </tr>
+            `).join("");
+        }
+
+        function login() {
+            const user = document.getElementById("login-user").value;
+            const pass = document.getElementById("login-pass").value;
+            const success = db.t_login_accounts.some(acc => acc.username === user && acc.password === pass);
+
+            if (success) {
+                document.getElementById("login-screen").classList.add("hidden");
+                document.getElementById("dashboard").classList.remove("hidden");
+                logOutput(`[21] ログイン管理: ユーザー「${user}」 ログイン成功`);
+                initMenu();
+                renderStudentTable();
+                selectFunction(1);
+            } else {
+                document.getElementById("login-error").textContent = "ユーザー名またはパスワードが違います。";
+            }
+        }
+
+        function logout() {
+            document.getElementById("dashboard").classList.add("hidden");
+            document.getElementById("login-screen").classList.remove("hidden");
+        }
+
+        function openDBModal() {
+            const tabsContainer = document.getElementById("db-tabs-container");
+            tabsContainer.innerHTML = "";
+            Object.keys(db).forEach((tblName, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "db-tab-btn" + (idx === 0 ? " active" : "");
+                btn.textContent = `${tblName} (${db[tblName].length})`;
+                btn.onclick = () => {
+                    document.querySelectorAll(".db-tab-btn").forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    showDBTable(tblName);
+                };
+                tabsContainer.appendChild(btn);
+            });
+            document.getElementById("db-modal").classList.remove("hidden");
+            showDBTable("t_students");
+        }
+
+        function closeDBModal() {
+            document.getElementById("db-modal").classList.add("hidden");
+        }
+
+        function showDBTable(tableName) {
+            const rows = db[tableName] || [];
+            const container = document.getElementById("db-table-view");
+            if (rows.length === 0) {
+                container.innerHTML = "<p>レコードがありません。</p>";
+                return;
+            }
+            const cols = Object.keys(rows[0]);
+            let html = "<table><thead><tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr></thead><tbody>";
+            rows.forEach(r => {
+                html += "<tr>" + cols.map(c => `<td>${r[c]}</td>`).join("") + "</tr>";
+            });
+            html += "</tbody></table>";
+            container.innerHTML = html;
+        }
+
+        function initMenu() {
+            const menuList = document.getElementById("menu-list");
+            menuList.innerHTML = "";
+            functionsList.forEach((label, index) => {
+                const num = index + 1;
+                const btn = document.createElement("button");
+                btn.className = "menu-btn";
+                btn.id = `btn-${num}`;
+                btn.textContent = label;
+                btn.onclick = () => selectFunction(num);
+                menuList.appendChild(btn);
+            });
+        }
+
+        function selectFunction(num) {
+            document.querySelectorAll(".menu-btn").forEach(b => b.classList.remove("active"));
+            const activeBtn = document.getElementById(`btn-${num}`);
+            if (activeBtn) activeBtn.classList.add("active");
+
+            const title = document.getElementById("func-title");
+            const form = document.getElementById("func-form");
+            title.textContent = functionsList[num - 1];
+
+            switch (num) {
+                case 1:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f1-id" placeholder="例: S003"></div>
+                        <div class="form-group"><label>名前</label><input id="f1-name" placeholder="例: 鈴木 一郎"></div>
+                        <div class="form-group"><label>クラス</label><input id="f1-cls" placeholder="例: 1年A組"></div>
+                        <div class="form-group"><label>保護者連絡先</label><input id="f1-contact" placeholder="例: 090-1234-5678"></div>
+                        <button class="action-btn" onclick="exec01()">DBに登録実行</button>`;
+                    break;
+                case 2:
+                    form.innerHTML = `<button class="action-btn" onclick="exec02()">総学生数を確認</button>`;
+                    break;
+                case 3:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f3-id" placeholder="S001"></div>
+                        <div class="form-group"><label>状態</label><select id="f3-status"><option>出席</option><option>欠席</option><option>遅刻</option></select></div>
+                        <button class="action-btn" onclick="exec03()">DBに出席記録</button>`;
+                    break;
+                case 4:
+                    form.innerHTML = `
+                        <div class="form-group"><label>クラス名</label><input id="f4-cls" placeholder="3年C組"></div>
+                        <button class="action-btn" onclick="exec04()">DBにクラス追加</button>`;
+                    break;
+                case 5:
+                    form.innerHTML = `
+                        <div class="form-group"><label>科目名</label><input id="f5-subj" placeholder="理科"></div>
+                        <button class="action-btn" onclick="exec05()">DBに科目追加</button>`;
+                    break;
+                case 6:
+                    form.innerHTML = `
+                        <div class="form-group"><label>試験名</label><input id="f6-exam" placeholder="期末試験"></div>
+                        <button class="action-btn" onclick="exec06()">DBに試験作成</button>`;
+                    break;
+                case 7:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f7-id" placeholder="S001"></div>
+                        <div class="form-group"><label>科目</label><input id="f7-subj" placeholder="英語"></div>
+                        <div class="form-group"><label>得点</label><input type="number" id="f7-score" placeholder="85"></div>
+                        <button class="action-btn" onclick="exec07()">DBに成績登録</button>`;
+                    break;
+                case 8:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f8-id" placeholder="S001"></div>
+                        <div class="form-group"><label>納付額 (円)</label><input type="number" id="f8-amt" placeholder="50000"></div>
+                        <button class="action-btn" onclick="exec08()">DBに学費登録</button>`;
+                    break;
+                case 9:
+                    form.innerHTML = `
+                        <div class="form-group"><label>クラス名 (複合キー①)</label><input id="f9-cls" value="1年A組"></div>
+                        <div class="form-group"><label>曜日 (複合キー②)</label><input id="f9-day" value="火曜日"></div>
+                        <div class="form-group"><label>時限 (複合キー③)</label><input type="number" id="f9-per" value="2"></div>
+                        <div class="form-group"><label>科目</label><input id="f9-sub" value="英語"></div>
+                        <button class="action-btn" onclick="exec09()">DBに時間割登録</button>`;
+                    break;
+                case 10:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f10-id" placeholder="S001"></div>
+                        <button class="action-btn" onclick="exec10()">レポート生成</button>`;
+                    break;
+                case 11:
+                    form.innerHTML = `
+                        <div class="form-group"><label>担当教員名</label><input id="f11-teacher" placeholder="鈴木 先生"></div>
+                        <button class="action-btn" onclick="exec11()">DBに教員登録</button>`;
+                    break;
+                case 12:
+                    form.innerHTML = `
+                        <div class="form-group"><label>検索する学生ID</label><input id="f12-id" placeholder="S001"></div>
+                        <button class="action-btn" onclick="exec12()">DB検索</button>`;
+                    break;
+                case 13:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f13-id" placeholder="S001"></div>
+                        <div class="form-group"><label>新しい名前</label><input id="f13-name" placeholder="山田 次郎"></div>
+                        <button class="action-btn" onclick="exec13()">DB名前更新</button>`;
+                    break;
+                case 14:
+                    form.innerHTML = `
+                        <div class="form-group"><label>削除する学生ID</label><input id="f14-id" placeholder="S001"></div>
+                        <button class="action-btn" style="background:#dc3545" onclick="exec14()">DBデータ削除</button>`;
+                    break;
+                case 15:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f15-id" placeholder="S001"></div>
+                        <div class="form-group"><label>新しい保護者連絡先</label><input id="f15-contact" placeholder="080-9999-8888"></div>
+                        <button class="action-btn" onclick="exec15()">DB連絡先変更</button>`;
+                    break;
+                case 16:
+                    form.innerHTML = `
+                        <div class="form-group"><label>お知らせ内容</label><input id="f16-msg" placeholder="来週は文化祭です"></div>
+                        <button class="action-btn" onclick="exec16()">DBにお知らせ保存</button>`;
+                    break;
+                case 17:
+                    form.innerHTML = `
+                        <div class="form-group"><label>課題タイトル</label><input id="f17-title" placeholder="レポート課題2"></div>
+                        <button class="action-btn" onclick="exec17()">DBに課題保存</button>`;
+                    break;
+                case 18:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f18-id" placeholder="S001"></div>
+                        <button class="action-btn" onclick="exec18()">DB試験結果確認</button>`;
+                    break;
+                case 19:
+                    form.innerHTML = `
+                        <div class="form-group"><label>書籍タイトル</label><input id="f19-book" placeholder="SQL実践入門"></div>
+                        <button class="action-btn" onclick="exec19()">DBに書籍登録</button>`;
+                    break;
+                case 20:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学生ID</label><input id="f20-id" placeholder="S001"></div>
+                        <button class="action-btn" onclick="exec20()">証明書発行</button>`;
+                    break;
+                case 21:
+                    form.innerHTML = `
+                        <div class="form-group"><label>ユーザー名</label><input id="f21-u" value="binayak"></div>
+                        <div class="form-group"><label>パスワード</label><input type="password" id="f21-p" value="123456"></div>
+                        <button class="action-btn" onclick="exec21()">DBログインテスト</button>`;
+                    break;
+                case 22:
+                    form.innerHTML = `
+                        <div class="form-group"><label>ユーザー名</label><input id="f22-u" value="binayak"></div>
+                        <div class="form-group"><label>新しいパスワード</label><input type="password" id="f22-p" placeholder="新しいパスワード"></div>
+                        <button class="action-btn" onclick="exec22()">DBパスワード変更</button>`;
+                    break;
+                case 23:
+                    form.innerHTML = `
+                        <div class="form-group"><label>学年・学期情報</label><input id="f23-yr" placeholder="2026年度 後期"></div>
+                        <button class="action-btn" onclick="exec23()">DB学年更新</button>`;
+                    break;
+                case 24:
+                    form.innerHTML = `
+                        <div class="form-group"><label>卒業生コホート</label><input id="f24-co" placeholder="2026年度卒業生"></div>
+                        <button class="action-btn" onclick="exec24()">DB卒業生保存</button>`;
+                    break;
+                case 25:
+                    form.innerHTML = `<button class="action-btn" onclick="exec25()">データベースバックアップ (.sql ダウンロード)</button>`;
+                    break;
+            }
+        }
+
+        function exec01() {
+            const id = document.getElementById("f1-id").value;
+            const name = document.getElementById("f1-name").value;
+            const cls = document.getElementById("f1-cls").value;
+            const contact = document.getElementById("f1-contact").value;
+            if (!id || !name) return alert("IDと名前を入力してください");
+            const idx = db.t_students.findIndex(s => s.student_id === id);
+            const rec = { student_id: id, name, class_group: cls, parent_contact: contact, academic_year: "2026年度 前期", status: "在学" };
+            if (idx >= 0) db.t_students[idx] = rec;
+            else db.t_students.push(rec);
+            saveDB();
+            logOutput(`[01] 学生登録: ${name} (ID: ${id}) DB保存完了`);
+            renderStudentTable();
+        }
+        function exec02() {
+            logOutput(`[02] 学生情報管理: 総学生数 = ${db.t_students.length}名`);
+        }
+        function exec03() {
+            const sid = document.getElementById("f3-id").value;
+            const st = document.getElementById("f3-status").value;
+            db.t_attendance.push({
+                attendance_id: db.t_attendance.length + 1,
+                student_id: sid,
+                attend_date: new Date().toISOString().slice(0, 10),
+                status: st
+            });
+            saveDB();
+            logOutput(`[03] 出席管理: ID ${sid} -> 状態: ${st} (t_attendance保存)`);
+        }
+        function exec04() {
+            const cls = document.getElementById("f4-cls").value;
+            db.t_classes.push({ class_id: db.t_classes.length + 1, class_name: cls });
+            saveDB();
+            logOutput(`[04] クラス管理: クラス名「${cls}」をt_classesに保存しました。`);
+        }
+        function exec05() {
+            const sub = document.getElementById("f5-subj").value;
+            db.t_subjects.push({ subject_id: db.t_subjects.length + 1, subject_name: sub });
+            saveDB();
+            logOutput(`[05] 科目管理: 新しい科目「${sub}」をt_subjectsに保存しました。`);
+        }
+        function exec06() {
+            const ex = document.getElementById("f6-exam").value;
+            db.t_exams.push({ exam_id: db.t_exams.length + 1, exam_name: ex });
+            saveDB();
+            logOutput(`[06] 試験管理: スケジュール「${ex}」をt_examsに保存しました。`);
+        }
+        function exec07() {
+            const sid = document.getElementById("f7-id").value;
+            const sub = document.getElementById("f7-subj").value;
+            const sc = parseInt(document.getElementById("f7-score").value || "0");
+            db.t_grades.push({
+                grade_id: db.t_grades.length + 1,
+                student_id: sid,
+                subject_name: sub,
+                score: sc,
+                result_status: sc >= 60 ? "合格" : "不合格"
+            });
+            saveDB();
+            logOutput(`[07] 成績管理: ID ${sid} - ${sub} 得点: ${sc} (t_grades保存)`);
+        }
+        function exec08() {
+            const sid = document.getElementById("f8-id").value;
+            const amt = parseInt(document.getElementById("f8-amt").value || "0");
+            db.t_tuition.push({
+                tuition_id: db.t_tuition.length + 1,
+                student_id: sid,
+                amount: amt,
+                paid_date: new Date().toISOString().slice(0, 10),
+                payment_status: "完了"
+            });
+            saveDB();
+            logOutput(`[08] 学費管理: ID ${sid} の納付額 ${amt}円 をt_tuitionに保存しました。`);
+        }
+        function exec09() {
+            const cls = document.getElementById("f9-cls").value;
+            const day = document.getElementById("f9-day").value;
+            const per = parseInt(document.getElementById("f9-per").value || "1");
+            const sub = document.getElementById("f9-sub").value;
+            const dup = db.t_timetables.some(t => t.class_name === cls && t.day_of_week === day && t.period === per);
+            if (dup) {
+                return alert(`複合キー重複エラー: ${cls} の ${day} ${per}限 は既に登録されています！`);
+            }
+            db.t_timetables.push({ timetable_id: db.t_timetables.length + 1, class_name: cls, day_of_week: day, period: per, subject_name: sub });
+            saveDB();
+            logOutput(`[09] 時間割管理: ${cls} ${day}${per}限(${sub})をt_timetablesに保存しました。`);
+        }
+        function exec10() {
+            const sid = document.getElementById("f10-id").value;
+            const grades = db.t_grades.filter(g => g.student_id === sid);
+            logOutput(`[10] レポート作成: 学生ID ${sid} の成績件数 = ${grades.length}件`);
+        }
+        function exec11() {
+            const t = document.getElementById("f11-teacher").value;
+            db.t_teachers.push({ teacher_id: db.t_teachers.length + 1, teacher_name: t });
+            saveDB();
+            logOutput(`[11] 教師管理: 担当教員「${t}」をt_teachersに保存しました。`);
+        }
+        function exec12() {
+            const s = db.t_students.find(x => x.student_id === document.getElementById("f12-id").value);
+            logOutput(`[12] 学生検索結果: ${s ? `${s.name} (${s.class_group})` : "該当者なし"}`);
+        }
+        function exec13() {
+            const id = document.getElementById("f13-id").value;
+            const newName = document.getElementById("f13-name").value;
+            const s = db.t_students.find(x => x.student_id === id);
+            if (s) {
+                s.name = newName;
+                saveDB();
+                logOutput(`[13] 学生情報更新: 新しい名前 -> ${newName}`);
+                renderStudentTable();
+            } else {
+                logOutput(`[13] エラー: 該当する学生IDがありません。`);
+            }
+        }
+        function exec14() {
+            const id = document.getElementById("f14-id").value;
+            db.t_students = db.t_students.filter(x => x.student_id !== id);
+            saveDB();
+            logOutput(`[14] 学生情報削除: ID ${id} のデータをt_studentsから削除しました。`);
+            renderStudentTable();
+        }
+        function exec15() {
+            const id = document.getElementById("f15-id").value;
+            const contact = document.getElementById("f15-contact").value;
+            const s = db.t_students.find(x => x.student_id === id);
+            if (s) {
+                s.parent_contact = contact;
+                saveDB();
+                logOutput(`[15] 保護者情報管理: 連絡先変更 -> ${contact}`);
+                renderStudentTable();
+            } else {
+                logOutput(`[15] エラー: 該当する学生IDがありません。`);
+            }
+        }
+        function exec16() {
+            const msg = document.getElementById("f16-msg").value;
+            db.t_announcements.push({ announcement_id: db.t_announcements.length + 1, message: msg });
+            saveDB();
+            logOutput(`[16] お知らせ管理: 「${msg}」をt_announcementsに保存しました。`);
+        }
+        function exec17() {
+            const title = document.getElementById("f17-title").value;
+            db.t_assignments.push({ assignment_id: db.t_assignments.length + 1, title: title });
+            saveDB();
+            logOutput(`[17] 課題管理: 課題「${title}」をt_assignmentsに保存しました。`);
+        }
+        function exec18() {
+            const sid = document.getElementById("f18-id").value;
+            const g = db.t_grades.find(x => x.student_id === sid);
+            logOutput(`[18] 試験結果確認: ID ${sid} -> ${g ? `${g.subject_name}: ${g.score}点 (${g.result_status})` : "記録なし"}`);
+        }
+        function exec19() {
+            const book = document.getElementById("f19-book").value;
+            db.t_library_books.push({
+                book_id: db.t_library_books.length + 1,
+                book_title: book,
+                registered_date: new Date().toISOString().slice(0, 10)
+            });
+            saveDB();
+            logOutput(`[19] 図書管理: 書籍「${book}」をt_library_booksに保存しました。`);
+        }
+        function exec20() {
+            logOutput(`[20] 成績証明書発行: ID ${document.getElementById("f20-id").value} の証明書を発行しました。`);
+        }
+        function exec21() {
+            const u = document.getElementById("f21-u").value;
+            const p = document.getElementById("f21-p").value;
+            const ok = db.t_login_accounts.some(x => x.username === u && x.password === p);
+            logOutput(`[21] ログイン管理: ユーザー「${u}」 ログイン${ok ? "成功" : "失敗"}`);
+        }
+        function exec22() {
+            const u = document.getElementById("f22-u").value;
+            const np = document.getElementById("f22-p").value;
+            const acc = db.t_login_accounts.find(x => x.username === u);
+            if (acc) {
+                acc.password = np;
+                saveDB();
+                logOutput(`[22] パスワード変更: t_login_accountsのパスワードを変更しました。`);
+            }
+        }
+        function exec23() {
+            const yr = document.getElementById("f23-yr").value;
+            db.t_students.forEach(s => s.academic_year = yr);
+            saveDB();
+            logOutput(`[23] 学年管理: 全学生の学期情報を「${yr}」に更新しました。`);
+        }
+        function exec24() {
+            const co = document.getElementById("f24-co").value;
+            db.t_graduates.push({ graduate_id: db.t_graduates.length + 1, cohort_name: co });
+            saveDB();
+            logOutput(`[24] 卒業生管理: 「${co}」をt_graduatesに保存しました。`);
+        }
+        function exec25() {
+            saveDB();
+            let sql = "-- School Management System (14 Tables) SQL Export\n\n";
+            db.t_login_accounts.forEach(a => sql += `INSERT INTO t_login_accounts (account_id, username, password, role) VALUES (${a.account_id}, '${a.username}', '${a.password}', '${a.role}');\n`);
+            db.t_students.forEach(s => sql += `INSERT INTO t_students (student_id, name, class_group, parent_contact, academic_year, status) VALUES ('${s.student_id}', '${s.name}', '${s.class_group}', '${s.parent_contact}', '${s.academic_year}', '${s.status}');\n`);
+            db.t_attendance.forEach(a => sql += `INSERT INTO t_attendance (attendance_id, student_id, attend_date, status) VALUES (${a.attendance_id}, '${a.student_id}', '${a.attend_date}', '${a.status}');\n`);
+            db.t_classes.forEach(c => sql += `INSERT INTO t_classes (class_id, class_name) VALUES (${c.class_id}, '${c.class_name}');\n`);
+            db.t_subjects.forEach(s => sql += `INSERT INTO t_subjects (subject_id, subject_name) VALUES (${s.subject_id}, '${s.subject_name}');\n`);
+            db.t_exams.forEach(e => sql += `INSERT INTO t_exams (exam_id, exam_name) VALUES (${e.exam_id}, '${e.exam_name}');\n`);
+            db.t_grades.forEach(g => sql += `INSERT INTO t_grades (grade_id, student_id, subject_name, score, result_status) VALUES (${g.grade_id}, '${g.student_id}', '${g.subject_name}', ${g.score}, '${g.result_status}');\n`);
+            db.t_tuition.forEach(t => sql += `INSERT INTO t_tuition (tuition_id, student_id, amount, paid_date, payment_status) VALUES (${t.tuition_id}, '${t.student_id}', ${t.amount}, '${t.paid_date}', '${t.payment_status}');\n`);
+            db.t_timetables.forEach(t => sql += `INSERT INTO t_timetables (timetable_id, class_name, day_of_week, period, subject_name) VALUES (${t.timetable_id}, '${t.class_name}', '${t.day_of_week}', ${t.period}, '${t.subject_name}');\n`);
+            db.t_teachers.forEach(t => sql += `INSERT INTO t_teachers (teacher_id, teacher_name) VALUES (${t.teacher_id}, '${t.teacher_name}');\n`);
+            db.t_announcements.forEach(a => sql += `INSERT INTO t_announcements (announcement_id, message) VALUES (${a.announcement_id}, '${a.message}');\n`);
+            db.t_assignments.forEach(a => sql += `INSERT INTO t_assignments (assignment_id, title) VALUES (${a.assignment_id}, '${a.title}');\n`);
+            db.t_library_books.forEach(b => sql += `INSERT INTO t_library_books (book_id, book_title, registered_date) VALUES (${b.book_id}, '${b.book_title}', '${b.registered_date}');\n`);
+            db.t_graduates.forEach(g => sql += `INSERT INTO t_graduates (graduate_id, cohort_name) VALUES (${g.graduate_id}, '${g.cohort_name}');\n`);
+
+            const blob = new Blob([sql], { type: "application/sql" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "school_management_14tables_backup.sql";
+            a.click();
+            logOutput(`[25] データバックアップ: school_management_14tables_backup.sql をダウンロードしました。`);
+        }
+    </script>
+</body>
+</html>
